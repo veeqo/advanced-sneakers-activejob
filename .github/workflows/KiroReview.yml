@@ -11,23 +11,18 @@ name: Kiro review
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, labeled]
   issue_comment:
     types: [created]
 
 jobs:
   review:
-    # Lightweight gate so non-matching events short-circuit before
-    # invoking the reusable workflow and allocating a runner:
-    # - pull_request: same-repo only (no forks), non-draft
-    # - issue_comment: must be on a PR and contain the trigger phrase
+    # The reusable workflow decides on drafts, the kiro-auto-review
+    # label and the trigger phrase; events it skips don't start a runner.
     if: >
-      (github.event_name == 'issue_comment' &&
-        github.event.issue.pull_request &&
-        contains(github.event.comment.body, '@kiro')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request) ||
       (github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.draft == false)
+        github.event.pull_request.head.repo.full_name == github.repository)
     uses: veeqo/org-wide-actions/.github/workflows/kiro-review-reusable.yml@v1
     permissions:
       contents: read
